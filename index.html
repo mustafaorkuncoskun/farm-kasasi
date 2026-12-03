@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Knight Online farm kâr hesaplayıcı: loot ederi, GB kuru, genie ve hammer harcaması, party payı.">
+<title>Farm Kasası</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: üstte GB kuru + özet, solda yeni farm formu, sağda farm geçmişi; dar ekranda tek sütun */
+:root {
+  --bg: #eef0f2;
+  --surface: #ffffff;
+  --line: #d5d9de;
+  --fg: #1b232c;
+  --muted: #5d6874;
+  --gold: #a87713;
+  --gold-soft: #f6ecd3;
+  --good: #1f7a4a;
+  --bad: #b23a2e;
+  --font-display: "Cinzel", Georgia, serif;
+  --font-body: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171d; --surface: #1a2129; --line: #2c3540; --fg: #e4e8ec; --muted: #94a0ad;
+  --gold: #e0b04a; --gold-soft: #2e2716; --good: #4cc488; --bad: #f07a6c; color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #12171d; --surface: #1a2129; --line: #2c3540; --fg: #e4e8ec; --muted: #94a0ad;
+  --gold: #e0b04a; --gold-soft: #2e2716; --good: #4cc488; --bad: #f07a6c; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 20px; }
+h1, h2 { font-family: var(--font-display); letter-spacing: .02em; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.1rem; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.label { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+
+header { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; justify-content: space-between; }
+header p { margin: 4px 0 0; color: var(--muted); max-width: 60ch; }
+.rate { display: flex; align-items: center; gap: 10px; background: var(--gold-soft); border: 1px solid var(--gold); border-radius: 8px; padding: 10px 14px; }
+.rate input { width: 100px; }
+.rates { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.stat { background: var(--surface); padding: 14px 16px; display: grid; gap: 2px; }
+.stat .v { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 1.35rem; font-weight: 500; }
+.stat.hero .v { font-size: 1.6rem; }
+.pos { color: var(--good); } .neg { color: var(--bad); }
+
+.cols { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+
+label.f { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+input, select, button { font: inherit; color: var(--fg); }
+input, select { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 9px; width: 100%; min-width: 0; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.unit { position: relative; }
+.unit span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: .8rem; pointer-events: none; }
+.unit input { padding-right: 34px; }
+
+.exp-head { display: flex; justify-content: space-between; align-items: center; }
+.exp-list { display: grid; gap: 8px; }
+.exp { display: grid; grid-template-columns: 1.3fr .7fr 1fr .8fr auto; gap: 6px; align-items: center; }
+.exp-cols { display: grid; grid-template-columns: 1.3fr .7fr 1fr .8fr 28px; gap: 6px; font-size: .72rem; color: var(--muted); }
+
+button { cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; }
+button:hover { border-color: var(--gold); }
+button.primary { background: var(--gold); border-color: var(--gold); color: #fff; font-weight: 600; padding: 10px 14px; }
+:root:not([data-theme="light"]) button.primary { color: #1b1405; }
+button.x { width: 28px; height: 32px; padding: 0; color: var(--muted); }
+button.ghost { border-style: dashed; color: var(--muted); }
+
+.preview { border-top: 1px dashed var(--line); padding-top: 12px; display: grid; gap: 4px; font-size: .9rem; }
+.preview div { display: flex; justify-content: space-between; gap: 8px; }
+.preview .total { font-weight: 600; font-size: 1rem; border-top: 1px solid var(--line); padding-top: 6px; margin-top: 2px; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.r, th.r { text-align: right; }
+td small { display: block; color: var(--muted); font-size: .78rem; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: .78rem; font-weight: 600; }
+.pill.pos { background: color-mix(in srgb, var(--good) 14%, transparent); }
+.pill.neg { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.empty { color: var(--muted); padding: 24px 8px; text-align: center; }
+.note { font-size: .82rem; color: var(--muted); }
+.status { font-size: .82rem; color: var(--muted); min-height: 1.2em; }
+.genie { display: grid; gap: 8px; background: var(--gold-soft); border-radius: 6px; padding: 10px 12px; }
+.check { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.check input { width: auto; accent-color: var(--gold); }
+.genie-cfg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .85rem; color: var(--muted); }
+.genie-cfg .unit { width: 92px; }
+.genie-cfg input { padding-block: 4px; }
+
+@media (max-width: 900px) {
+  .cols { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 420px) {
+  .exp, .exp-cols { grid-template-columns: 1fr .6fr .9fr .8fr 28px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Farm Kasası</h1>
+      <p>Her farm oturumunu yaz: kaç saat döndük, düşen itemler kaç m eder, ne kadar genie, hammer harcadık. Sayfa itemleri GB kuruyla, cash harcamalarını KC kuruyla TL'ye çevirip kârı gösterir.</p>
+    </div>
+    <div class="rates">
+      <div class="rate">
+        <span class="label">1 GB (100m)</span>
+        <div class="unit"><input id="gbPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="1 GB fiyatı"><span>TL</span></div>
+      </div>
+      <div class="rate">
+        <div class="unit"><input id="kcAmount" type="number" min="1" step="1" inputmode="decimal" aria-label="Cash paketi KC miktarı"><span>KC</span></div>
+        <span class="label">=</span>
+        <div class="unit"><input id="kcPrice" type="number" min="0" step="1" inputmode="decimal" aria-label="Cash paketi TL fiyatı"><span>TL</span></div>
+      </div>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Toplam özet">
+    <div class="stat hero"><span class="label">Kişi başı kâr</span><span class="v" id="sShare">0 TL</span></div>
+    <div class="stat"><span class="label">Party net kârı</span><span class="v" id="sProfit">0 TL</span></div>
+    <div class="stat"><span class="label">Toplam gelir</span><span class="v" id="sRevenue">0 TL</span></div>
+    <div class="stat"><span class="label">Toplam harcama</span><span class="v" id="sCost">0 TL</span></div>
+    <div class="stat"><span class="label">Toplam süre</span><span class="v" id="sHours">0 sa</span></div>
+    <div class="stat"><span class="label">Kişi başı saatlik</span><span class="v" id="sHourly">0 TL</span></div>
+  </section>
+
+  <div class="cols">
+    <form class="panel" id="farmForm" autocomplete="off">
+      <h2>Yeni farm</h2>
+      <div class="grid2">
+        <label class="f">Tarih<input id="fDate" type="date" required></label>
+        <label class="f">Süre<div class="unit"><input id="fHours" type="number" min="0" step="0.5" inputmode="decimal" placeholder="20" required><span>sa</span></div></label>
+      </div>
+      <div class="grid2">
+        <label class="f">Toplam loot ederi<div class="unit"><input id="fItems" type="number" min="0" step="0.1" inputmode="decimal" placeholder="20" required><span>m</span></div></label>
+        <label class="f">Party<div class="unit"><input id="fPlayers" type="number" min="1" step="1" inputmode="numeric" value="1" required><span>kişi</span></div></label>
+      </div>
+      <label class="f">Not<input id="fNote" type="text" placeholder="Örn. Krowaz"></label>
+
+      <div class="genie">
+        <label class="check"><input id="fGenie" type="checkbox" checked> Genie açıktı (süreden hesapla)</label>
+        <div class="genie-cfg">
+          <span>1 paket</span>
+          <div class="unit"><input id="gPackKc" type="number" min="0" step="1" inputmode="decimal" aria-label="Genie paket fiyatı"><span>KC</span></div>
+          <span>=</span>
+          <div class="unit"><input id="gPackUnits" type="number" min="1" step="1" inputmode="decimal" aria-label="Paketteki adet"><span>adet</span></div>
+          <span>×</span>
+          <div class="unit"><input id="gUnitHours" type="number" min="0.5" step="0.5" inputmode="decimal" aria-label="Bir adetin süresi"><span>sa</span></div>
+        </div>
+        <div class="note" id="genieInfo"></div>
+      </div>
+
+      <div class="exp-head">
+        <span class="label">Diğer harcamalar</span>
+        <button type="button" class="ghost" id="addExp">+ Satır ekle</button>
+      </div>
+      <div class="exp-cols"><span>Ne</span><span>Adet</span><span>Birim fiyat</span><span>Birim</span><span></span></div>
+      <div class="exp-list" id="expList"></div>
+
+      <div class="preview" id="preview"></div>
+      <button type="submit" class="primary" id="saveBtn">Farmı kaydet</button>
+      <div class="status" id="status" role="status"></div>
+    </form>
+
+    <section class="panel">
+      <h2>Farm geçmişi</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tarih</th><th class="r">Süre</th><th class="r">Item</th><th class="r">Gelir</th><th class="r">Harcama</th><th class="r">Kâr</th><th></th></tr></thead>
+          <tbody id="rows"><tr><td colspan="7" class="empty">Kayıtlar yükleniyor…</td></tr></tbody>
+        </table>
+      </div>
+      <p class="note" id="storeNote">Her kayıt, kaydettiğin andaki GB kuruyla hesaplanır. Kur değişirse eski farmların TL karşılığı değişmez.</p>
+    </section>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const DEFAULT_GB = 1000;
+const DEFAULT_KC = { amount: 400, price: 235 };
+const DEFAULT_GENIE = { packKc: 149, packUnits: 10, unitHours: 2 };
+const EXP_TYPES = [
+  { name: "Genie Hammer", price: 99, unit: "KC" },
+  { name: "Diğer", price: "", unit: "TL" },
+];
+let gbPrice = DEFAULT_GB;
+let kcAmount = DEFAULT_KC.amount, kcPrice = DEFAULT_KC.price;
+let genie = { ...DEFAULT_GENIE };
+const kcRate = () => kcAmount > 0 ? kcPrice / kcAmount : 0;
+const genieKcPerHour = () => genie.packUnits * genie.unitHours > 0 ? genie.packKc / (genie.packUnits * genie.unitHours) : 0;
+let farms = [];
+let db = null;
+let localMode = false;
+
+const tl = n => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(Math.round(n)) + " TL";
+const m = n => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(n) + "m";
+const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : 0; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// 100m = 1 GB
+const mToTl = (mil, rate) => (mil / 100) * rate;
+
+// Genie süresi biriken bir havuz; kullanılan saat kadar ödenir
+const genieKc = f => num(f.hours) * num(f.genieKcPerHour);
+const genieTl = f => genieKc(f) * num(f.kcRate);
+
+const players = f => Math.max(1, Math.round(num(f.players)) || 1);
+
+// Girilen harcamalar kişi başıdır; party sayısıyla çarpılır, loot party'ye bölünür
+function calc(f) {
+  const rate = num(f.gbPrice);
+  const n = players(f);
+  const revenue = mToTl(num(f.itemsM), rate);
+  const perPersonCost = (f.expenses || []).reduce((s, e) => {
+    const t = num(e.qty) * num(e.price);
+    if (e.unit === "m") return s + mToTl(t, rate);
+    if (e.unit === "KC") return s + t * num(f.kcRate);
+    return s + t;
+  }, 0) + genieTl(f);
+  const cost = perPersonCost * n;
+  const profit = revenue - cost;
+  return { revenue, cost, perPersonCost, profit, share: profit / n, n };
+}
+
+function sign(el, v) { el.classList.toggle("pos", v > 0); el.classList.toggle("neg", v < 0); }
+
+function renderTotals() {
+  let revenue = 0, cost = 0, hours = 0, share = 0;
+  farms.forEach(f => { const c = calc(f); revenue += c.revenue; cost += c.cost; share += c.share; hours += num(f.hours); });
+  const profit = revenue - cost;
+  $("sRevenue").textContent = tl(revenue);
+  $("sCost").textContent = tl(cost);
+  $("sProfit").textContent = tl(profit); sign($("sProfit"), profit);
+  $("sShare").textContent = tl(share); sign($("sShare"), share);
+  $("sHours").textContent = new Intl.NumberFormat("tr-TR").format(hours) + " sa";
+  const hourly = hours ? share / hours : 0;
+  $("sHourly").textContent = tl(hourly); sign($("sHourly"), hourly);
+}
+
+function renderRows() {
+  const body = $("rows");
+  if (!farms.length) {
+    body.innerHTML = '<tr><td colspan="7" class="empty">Henüz farm yok. Soldaki formdan ilk oturumu ekle.</td></tr>';
+    return;
+  }
+  const sorted = [...farms].sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.createdAt || 0) - (a.createdAt || 0));
+  body.innerHTML = sorted.map(f => {
+    const c = calc(f);
+    const parts = (f.expenses || []).filter(e => num(e.qty) * num(e.price) > 0)
+      .map(e => `${esc(e.type)} ${esc(num(e.qty))}×${esc(num(e.price))}${e.unit === "m" ? "m" : e.unit === "KC" ? " KC" : " TL"}`);
+    if (genieKc(f) > 0) parts.unshift(`Genie ${esc(num(f.hours))} sa = ${esc(Math.round(genieKc(f)))} KC`);
+    const exp = parts.join(", ");
+    const dateTxt = f.date ? new Date(f.date + "T00:00:00").toLocaleDateString("tr-TR", { day: "2-digit", month: "short", year: "numeric" }) : "-";
+    return `<tr>
+      <td>${esc(dateTxt)}${f.note ? `<small>${esc(f.note)}</small>` : ""}<small>1 GB = ${esc(tl(num(f.gbPrice)))}</small></td>
+      <td class="r num">${esc(num(f.hours))} sa<small>${esc(c.n)} kişi</small></td>
+      <td class="r num">${esc(m(num(f.itemsM)))}</td>
+      <td class="r num">${esc(tl(c.revenue))}</td>
+      <td class="r num">${esc(tl(c.cost))}${exp ? `<small>${c.n > 1 ? "Kişi başı: " : ""}${exp}</small>` : ""}</td>
+      <td class="r"><span class="pill num ${c.share >= 0 ? "pos" : "neg"}">${esc(tl(c.share))}</span><small>kişi başı</small>${c.n > 1 ? `<small class="num">party ${esc(tl(c.profit))}</small>` : ""}</td>
+      <td><button type="button" class="x" data-del="${esc(f.id)}" aria-label="Sil" title="Sil">×</button></td>
+    </tr>`;
+  }).join("");
+}
+
+function render() { renderTotals(); renderRows(); }
+
+// --- form ---
+let expSeq = 0;
+function addExpRow(type = "Genie Hammer") {
+  const preset = EXP_TYPES.find(t => t.name === type) || EXP_TYPES[0];
+  const row = document.createElement("div");
+  row.className = "exp";
+  const n = expSeq++;
+  row.innerHTML = `
+    <select id="eType${n}" aria-label="Harcama türü">${EXP_TYPES.map(t => `<option${t.name === preset.name ? " selected" : ""}>${t.name}</option>`).join("")}</select>
+    <input id="eQty${n}" type="number" min="0" step="1" inputmode="decimal" placeholder="0" aria-label="Adet">
+    <input id="ePrice${n}" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="Birim fiyat" value="${esc(preset.price)}">
+    <select id="eUnit${n}" aria-label="Birim">${["KC", "TL", "m"].map(u => `<option value="${u}"${u === preset.unit ? " selected" : ""}>${u}</option>`).join("")}</select>
+    <button type="button" class="x" aria-label="Satırı sil">×</button>`;
+  const [typeSel, unitSel] = row.querySelectorAll("select");
+  typeSel.onchange = () => {
+    const p = EXP_TYPES.find(t => t.name === typeSel.value);
+    row.querySelectorAll("input")[1].value = p.price;
+    unitSel.value = p.unit;
+    updatePreview();
+  };
+  row.querySelector("button").onclick = () => { row.remove(); updatePreview(); };
+  $("expList").appendChild(row);
+}
+
+function readForm() {
+  const expenses = [...$("expList").children].map(r => {
+    const [type, unit] = r.querySelectorAll("select");
+    const [qty, price] = r.querySelectorAll("input");
+    return { type: type.value, qty: num(qty.value), price: num(price.value), unit: unit.value };
+  }).filter(e => e.qty * e.price > 0);
+  return {
+    date: $("fDate").value,
+    hours: num($("fHours").value),
+    itemsM: num($("fItems").value),
+    players: Math.max(1, Math.round(num($("fPlayers").value)) || 1),
+    note: $("fNote").value.trim().slice(0, 120),
+    gbPrice,
+    kcRate: kcRate(),
+    genieKcPerHour: $("fGenie").checked ? genieKcPerHour() : 0,
+    expenses,
+  };
+}
+
+function updatePreview() {
+  const f = readForm();
+  const c = calc(f);
+  const units = genie.unitHours > 0 ? f.hours / genie.unitHours : 0;
+  $("genieInfo").textContent = $("fGenie").checked
+    ? `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(units)} adet genie · ${Math.round(genieKc(f))} KC · ${tl(genieTl(f))}`
+    : "Bu farmda genie maliyeti hesaba katılmayacak.";
+  $("preview").innerHTML = `
+    <div><span class="muted">${esc(m(f.itemsM))} ÷ 100 × ${esc(tl(gbPrice))}</span><span class="num">${esc(tl(c.revenue))}</span></div>
+    <div><span class="muted">Harcama ${esc(tl(c.perPersonCost))} × ${esc(c.n)} kişi (1 KC = ${esc(kcRate().toFixed(3).replace(".", ","))} TL)</span><span class="num">− ${esc(tl(c.cost))}</span></div>
+    <div><span class="muted">Party kârı</span><span class="num">${esc(tl(c.profit))}</span></div>
+    <div class="total"><span>Kişi başı (÷ ${esc(c.n)})</span><span class="num ${c.share > 0 ? "pos" : c.share < 0 ? "neg" : ""}">${esc(tl(c.share))}</span></div>`;
+}
+
+$("farmForm").addEventListener("input", updatePreview);
+$("addExp").onclick = () => { addExpRow("Hammer"); updatePreview(); };
+
+$("farmForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = readForm();
+  if (!f.date || f.hours <= 0) { $("status").textContent = "Tarih ve süreyi gir."; return; }
+  f.createdAt = Date.now();
+  $("saveBtn").disabled = true;
+  try {
+    if (db) await db.collection("farms").add(f);
+    else { f.id = "l" + f.createdAt; farms.push(f); saveLocal(); render(); }
+    $("status").textContent = "Kaydedildi.";
+    $("fHours").value = ""; $("fItems").value = ""; $("fNote").value = ""; $("fPlayers").value = 1;
+    $("expList").innerHTML = ""; addExpRow("Genie Hammer");
+    updatePreview();
+  } catch (err) {
+    $("status").textContent = err?.code === "quota_exceeded" ? "Kayıt sınırı doldu, eski farmlardan birkaçını sil." : "Kaydedilemedi, tekrar dene.";
+  } finally { $("saveBtn").disabled = false; }
+});
+
+const confirmDel = new Set();
+$("rows").addEventListener("click", async e => {
+  const btn = e.target.closest("[data-del]");
+  if (!btn) return;
+  const id = btn.dataset.del;
+  if (!confirmDel.has(id)) {
+    confirmDel.add(id); btn.textContent = "Sil?"; btn.style.width = "auto"; btn.style.padding = "0 8px"; btn.style.color = "var(--bad)";
+    setTimeout(() => { confirmDel.delete(id); if (btn.isConnected) { btn.textContent = "×"; btn.removeAttribute("style"); } }, 3000);
+    return;
+  }
+  confirmDel.delete(id);
+  if (db) { try { await db.collection("farms").doc(id).delete(); } catch { $("status").textContent = "Silinemedi."; } }
+  else { farms = farms.filter(f => f.id !== id); saveLocal(); render(); }
+});
+
+const RATE_IDS = ["gbPrice", "kcAmount", "kcPrice", "gPackKc", "gPackUnits", "gUnitHours"];
+let rateTimer;
+function onRateInput() {
+  gbPrice = num($("gbPrice").value);
+  kcAmount = num($("kcAmount").value);
+  kcPrice = num($("kcPrice").value);
+  genie = { packKc: num($("gPackKc").value), packUnits: num($("gPackUnits").value), unitHours: num($("gUnitHours").value) };
+  updatePreview();
+  clearTimeout(rateTimer);
+  rateTimer = setTimeout(async () => {
+    if (db) { try { await db.doc("settings/main").set({ gbPrice, kcAmount, kcPrice, genie }); } catch {} }
+    else saveLocal();
+  }, 600);
+}
+RATE_IDS.forEach(id => $(id).addEventListener("input", onRateInput));
+
+function showRates() {
+  $("gbPrice").value = gbPrice;
+  $("kcAmount").value = kcAmount;
+  $("kcPrice").value = kcPrice;
+  $("gPackKc").value = genie.packKc;
+  $("gPackUnits").value = genie.packUnits;
+  $("gUnitHours").value = genie.unitHours;
+}
+
+function applySettings(d) {
+  gbPrice = num(d.gbPrice) || DEFAULT_GB;
+  kcAmount = num(d.kcAmount) || DEFAULT_KC.amount;
+  kcPrice = num(d.kcPrice) || DEFAULT_KC.price;
+  const g = d.genie || {};
+  genie = {
+    packKc: num(g.packKc) || DEFAULT_GENIE.packKc,
+    packUnits: num(g.packUnits) || DEFAULT_GENIE.packUnits,
+    unitHours: num(g.unitHours) || DEFAULT_GENIE.unitHours,
+  };
+}
+
+// --- storage ---
+function saveLocal() { try { localStorage.setItem("farmKasasi", JSON.stringify({ gbPrice, kcAmount, kcPrice, genie, farms })); } catch {} }
+function loadLocal() {
+  try { const d = JSON.parse(localStorage.getItem("farmKasasi") || "null"); if (d) { applySettings(d); farms = d.farms || []; } } catch {}
+}
+
+function startLocal() {
+  localMode = true;
+  loadLocal();
+  showRates();
+  $("storeNote").textContent = "Kayıtlar yalnız bu tarayıcıda tutulur; başka kimse göremez. Tarayıcı verisini silersen kayıtlar da silinir.";
+  updatePreview(); render();
+}
+
+async function boot() {
+  $("fDate").value = new Date().toISOString().slice(0, 10);
+  showRates();
+  addExpRow("Genie Hammer");
+  updatePreview(); renderTotals();
+
+  startLocal();
+}
+boot();
+</script>
+</body>
+</html>
